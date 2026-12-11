@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SymSolver Studio — Symbolic Calculus &amp; Linear Algebra</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#0B132B',
+              900: '#132144',
+              800: '#1C2E5A',
+            },
+            canvas: '#FAF9F6',
+            cobalt: {
+              600: '#1D4ED8',
+              700: '#1E40AF',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 35px -5px rgba(19, 33, 68, 0.06), 0 4px 12px -2px rgba(19, 33, 68, 0.03)',
+            'card': '0 2px 12px rgba(19, 33, 68, 0.04)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Three.js for Subtle 3D Revolving Math Globe -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+  <!-- KaTeX for Textbook Mathematical Typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <!-- MathLive for Visual Math Input & Virtual Keyboard -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive" crossorigin="anonymous"></script>
+
+  <!-- Nerdamer Browser CAS (Instant Client-Side Engine) -->
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #132144;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Geometric Background Grid + Soft Pastel Halos (CambriLearn Academic Aesthetic) */
+    .academic-backdrop {
+      background-color: #FAF9F6;
+      background-image:
+        radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.14) 0%, transparent 36%),
+        radial-gradient(circle at 12% 24%, rgba(37, 99, 235, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 82% 78%, rgba(244, 63, 94, 0.06) 0%, transparent 38%);
+    }
+
+    /* Clean Light-Mode MathLive Styling */
+    math-field {
+      width: 100%;
+      font-size: 1.35rem;
+      padding: 0.95rem 1.15rem;
+      border-radius: 1rem;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #132144;
+      transition: all 0.2s ease;
+      --caret-color: #1D4ED8;
+      --selection-background-color: rgba(29, 78, 216, 0.16);
+      --contains-highlight-background-color: rgba(29, 78, 216, 0.08);
+    }
+    math-field:focus-within {
+      outline: none;
+      background: #FFFFFF;
+      border-color: #1D4ED8;
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
+    }
+    math-field::part(virtual-keyboard-toggle) {
+      color: #1D4ED8;
+    }
+
+    .katex-display {
+      margin: 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.35rem 0;
+    }
+
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-result {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Clean Minimal Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="academic-backdrop min-h-screen antialiased selection:bg-blue-100 selection:text-navy-900">
+
+  <!-- Ambient 3D Revolving Mathematics Globe Canvas -->
+  <canvas id="mathSphereCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Main Foreground Application -->
+  <div class="relative z-10 flex flex-col min-h-screen">
+
+    <!-- Top Deep-Navy Utility Strip (Signature CambriLearn Top Bar) -->
+    <div class="bg-navy-900 text-white text-xs">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5 font-medium text-blue-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            SymSolver Academic Engine
+          </span>
+          <span class="hidden sm:inline text-slate-400">|</span>
+          <span class="hidden sm:inline text-slate-300">Calculus · Polynomials · Echelon Matrix Algebra</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="hidden md:inline text-slate-300">Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono text-[10px]">Enter</kbd> to solve</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Crisp White Sticky Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-navy-900 flex items-center justify-center shadow-sm relative overflow-hidden">
+            <span class="font-display font-extrabold text-xl text-white">∫</span>
+            <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400"></span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-extrabold text-xl tracking-tight text-navy-900">SymSolver</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engine Connection Pill -->
+        <div class="flex items-center gap-2.5">
+          <button id="engineStatusBtn" onclick="checkLocalBackend(true)" title="Check local Python FastAPI + SymPy server" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer bg-slate-50 text-navy-900 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50">
+            <span id="engineDot" class="w-2 h-2 rounded-full bg-blue-600"></span>
+            <span id="engineLabel">Browser CAS</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Editorial Hero Section (CambriLearn Typography & Warm Clarity) -->
+    <section class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 pb-5">
+      <div class="max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200/90 shadow-card text-xs font-semibold text-navy-900 mb-3">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+          <span>6 Symbolic &amp; Linear Algebra Pathways</span>
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-navy-900 leading-tight">
+          The math solver built for <span class="text-cobalt-600">how you think.</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+          Compute exact derivatives, definite &amp; indefinite integrals, polynomial roots, limits, and step-by-step echelon matrix rank.
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Workbench -->
+    <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-12 flex-1">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Solver Column (8 Columns) -->
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- Colour-Coded Pathway Selector Cards (CambriLearn 6-Pathways Motif) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" role="tablist">
+            <button onclick="selectOperation('diff')" id="tab-diff" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white border-2 border-blue-600 shadow-soft cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-50 text-blue-700 font-mono font-bold text-xs mb-2">d/dx</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Differentiate</span>
+            </button>
+
+            <button onclick="selectOperation('integrate')" id="tab-integrate" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-teal-400 shadow-card cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-50 text-teal-700 font-mono font-bold text-xs mb-2">∫ dx</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Integrate</span>
+            </button>
+
+            <button onclick="selectOperation('poly')" id="tab-poly" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-rose-400 shadow-card cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-rose-50 text-rose-600 font-mono font-bold text-xs mb-2">P(x)</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Poly Roots</span>
+            </button>
+
+            <button onclick="selectOperation('solve')" id="tab-solve" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-amber-400 shadow-card cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-50 text-amber-700 font-mono font-bold text-xs mb-2">x = ?</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Equations</span>
+            </button>
+
+            <button onclick="selectOperation('limit')" id="tab-limit" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-violet-400 shadow-card cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-violet-50 text-violet-700 font-mono font-bold text-xs mb-2">lim</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Limits</span>
+            </button>
+
+            <button onclick="selectOperation('rank')" id="tab-rank" class="op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-400 shadow-card cursor-pointer">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 font-mono font-bold text-xs mb-2">[A]</span>
+              <span class="font-display font-bold text-xs sm:text-sm text-navy-900">Matrix Rank</span>
+            </button>
+          </div>
+
+          <!-- Main Input Studio Card -->
+          <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-7 space-y-5">
+            <!-- Header Row -->
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 id="opTitle" class="font-display text-xl sm:text-2xl font-bold text-navy-900">Symbolic Differentiation</h2>
+                <p id="opSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">Compute exact 1st, 2nd, or 3rd order derivatives with respect to your chosen variable.</p>
+              </div>
+              <button onclick="clearInput()" class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer">
+                Reset
+              </button>
+            </div>
+
+            <!-- Configuration Controls Bar -->
+            <div id="paramsBar" class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+              <div id="varParam">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Variable</label>
+                <select id="varSelect" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-mono font-medium focus:border-blue-600 outline-none">
+                  <option value="x">x (default)</option>
+                  <option value="y">y</option>
+                  <option value="t">t (time)</option>
+                  <option value="theta">θ (theta)</option>
+                </select>
+              </div>
+
+              <!-- Derivative Order -->
+              <div id="orderParam">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Derivative Order</label>
+                <select id="orderSelect" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-medium focus:border-blue-600 outline-none">
+                  <option value="1">1st Order (f')</option>
+                  <option value="2">2nd Order (f'')</option>
+                  <option value="3">3rd Order (f''')</option>
+                </select>
+              </div>
+
+              <!-- Integration Type -->
+              <div id="intTypeParam" class="hidden">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Integral Type</label>
+                <select id="intTypeSelect" onchange="toggleDefiniteBounds()" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-medium focus:border-blue-600 outline-none">
+                  <option value="indefinite">Indefinite (∫ f(x) dx)</option>
+                  <option value="definite">Definite (∫ₐᵇ f(x) dx)</option>
+                </select>
+              </div>
+
+              <!-- Definite Bounds -->
+              <div id="definiteBoundsParam" class="hidden grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lower (a)</label>
+                  <input type="text" id="lowerBound" value="0" placeholder="0" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-2.5 py-2 text-sm font-mono focus:border-blue-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Upper (b)</label>
+                  <input type="text" id="upperBound" value="pi" placeholder="pi" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-2.5 py-2 text-sm font-mono focus:border-blue-600 outline-none" />
+                </div>
+              </div>
+
+              <!-- Limit Point & Direction -->
+              <div id="limitPointParam" class="hidden">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Approaches (a)</label>
+                <input type="text" id="limitPoint" value="0" placeholder="0, oo, -oo, pi" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-mono focus:border-blue-600 outline-none" />
+              </div>
+
+              <div id="limitDirParam" class="hidden">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Direction</label>
+                <select id="limitDir" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-medium focus:border-blue-600 outline-none">
+                  <option value="+-">Two-sided (x → a)</option>
+                  <option value="+">From Right (x → a⁺)</option>
+                  <option value="-">From Left (x → a⁻)</option>
+                </select>
+              </div>
+
+              <!-- Polynomial Mode & Degree -->
+              <div id="polyModeParam" class="hidden">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Input Format</label>
+                <select id="polyModeSelect" onchange="togglePolyInputMode()" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-medium focus:border-blue-600 outline-none">
+                  <option value="expression">Symbolic P(x) Formula</option>
+                  <option value="coefficients">Coefficient Builder</option>
+                </select>
+              </div>
+
+              <div id="polyDegreeParam" class="hidden">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Degree (n)</label>
+                <select id="polyDegreeSelect" onchange="buildPolyCoeffGrid()" class="w-full rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-2 text-sm font-mono font-semibold focus:border-blue-600 outline-none">
+                  <option value="2">2 (Quadratic)</option>
+                  <option value="3" selected>3 (Cubic)</option>
+                  <option value="4">4 (Quartic)</option>
+                  <option value="5">5 (Quintic)</option>
+                  <option value="6">6 (Sextic)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Visual MathLive Input Area -->
+            <div id="mathInputContainer" class="space-y-3">
+              <!-- Quick Math Keypad Strip -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Insert:</span>
+                <button type="button" onclick="insertSymbol('^{2}')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition">x²</button>
+                <button type="button" onclick="insertSymbol('^{#?}')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition">xⁿ</button>
+                <button type="button" onclick="insertSymbol('\\frac{#?}{#?}')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition">a/b</button>
+                <button type="button" onclick="insertSymbol('\\sqrt{#?}')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition">√x</button>
+                <button type="button" onclick="insertSymbol('\\sin(#?)')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-teal-50 text-navy-900 hover:text-teal-700 transition">sin</button>
+                <button type="button" onclick="insertSymbol('\\cos(#?)')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-teal-50 text-navy-900 hover:text-teal-700 transition">cos</button>
+                <button type="button" onclick="insertSymbol('\\tan(#?)')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-teal-50 text-navy-900 hover:text-teal-700 transition">tan</button>
+                <button type="button" onclick="insertSymbol('\\ln(#?)')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-violet-50 text-navy-900 hover:text-violet-700 transition">ln</button>
+                <button type="button" onclick="insertSymbol('e^{#?}')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-violet-50 text-navy-900 hover:text-violet-700 transition">eˣ</button>
+                <button type="button" onclick="insertSymbol('\\pi')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-amber-50 text-navy-900 hover:text-amber-700 transition">π</button>
+                <button type="button" onclick="insertSymbol('\\infty')" class="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-slate-100 hover:bg-amber-50 text-navy-900 hover:text-amber-700 transition">∞</button>
+              </div>
+
+              <!-- MathLive Visual Field -->
+              <math-field id="mathInput" virtual-keyboard-mode="onfocus">3x^2 + \sin(2x)</math-field>
+            </div>
+
+            <!-- Polynomial Coefficient Builder -->
+            <div id="polyCoeffContainer" class="hidden space-y-3 p-4 rounded-2xl bg-rose-50/40 border border-rose-200/70">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-navy-900">Coefficients (highest power aₙ to constant a₀):</span>
+                <span id="polyPreviewFormula" class="text-xs font-mono font-semibold text-rose-600">P(x) = x^3 - 6x^2 + 11x - 6 = 0</span>
+              </div>
+              <div id="polyCoeffGrid" class="flex flex-wrap items-center justify-center gap-2.5 py-2"></div>
+            </div>
+
+            <!-- Interactive Matrix Grid Builder (Shown only for Matrix Rank) -->
+            <div id="matrixBuilderContainer" class="hidden space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/70">
+                <div class="flex items-center gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Rows</label>
+                    <select id="matrixRows" onchange="buildMatrixGrid()" class="mt-1 rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-1.5 text-sm font-mono font-semibold outline-none focus:border-blue-600">
+                      <option value="2">2</option>
+                      <option value="3" selected>3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </div>
+                  <span class="text-slate-400 font-bold mt-5">×</span>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Columns</label>
+                    <select id="matrixCols" onchange="buildMatrixGrid()" class="mt-1 rounded-xl border border-slate-200 bg-white text-navy-900 px-3 py-1.5 text-sm font-mono font-semibold outline-none focus:border-blue-600">
+                      <option value="2">2</option>
+                      <option value="3" selected>3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Matrix Presets -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="loadMatrixPreset('rank2')" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 transition">Rank-2 Demo</button>
+                  <button type="button" onclick="loadMatrixPreset('random')" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 hover:bg-amber-100 transition">Random</button>
+                  <button type="button" onclick="loadMatrixPreset('identity')" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Identity (I)</button>
+                  <button type="button" onclick="loadMatrixPreset('zero')" class="px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Zero</button>
+                </div>
+              </div>
+
+              <!-- Dynamic Matrix Cells -->
+              <div class="flex justify-center py-3 overflow-x-auto">
+                <div class="inline-flex items-center gap-2.5">
+                  <div class="w-3 self-stretch border-l-2 border-t-2 border-b-2 border-navy-900 rounded-l-md"></div>
+                  <div id="matrixGrid" class="grid gap-2"></div>
+                  <div class="w-3 self-stretch border-r-2 border-t-2 border-b-2 border-navy-900 rounded-r-md"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sample Presets -->
+            <div class="pt-1">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Examples</div>
+              <div id="sampleChips" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- CambriLearn Signature Pill Action Button -->
+            <button onclick="solveMath()" id="calculateBtn" class="w-full py-3.5 px-6 rounded-full bg-cobalt-600 hover:bg-cobalt-700 text-white font-display font-bold text-base tracking-wide shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <span>Calculate Solution</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          </section>
+
+          <!-- Solution Output Card -->
+          <section id="resultCard" class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-7 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <h3 class="font-display text-sm font-bold text-navy-900">Step-by-Step Solution</h3>
+                <span id="usedEngineBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+              </div>
+
+              <!-- Copy Actions -->
+              <div id="copyActions" class="hidden flex items-center gap-2">
+                <button onclick="copyResult('latex')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition cursor-pointer">
+                  Copy LaTeX
+                </button>
+                <button onclick="copyResult('plain')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 transition cursor-pointer">
+                  Copy Text
+                </button>
+              </div>
+            </div>
+
+            <!-- Rendered KaTeX Display -->
+            <div id="outputDisplay" class="min-h-[120px] flex flex-col items-center justify-center py-6 px-4 text-center">
+              <p class="text-slate-400 text-sm">Select a pathway above and click <strong class="text-navy-900">Calculate Solution</strong>.</p>
+            </div>
+
+            <!-- CambriLearn Warm Marigold Insight Box -->
+            <div id="stepsBox" class="hidden mt-2 p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs sm:text-sm text-navy-900 leading-relaxed flex items-start gap-3">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 text-navy-900 font-bold text-xs shrink-0 mt-0.5">✦</span>
+              <p id="stepsText"></p>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Right Sidebar: Clean Study History (4 Columns) -->
+        <aside class="lg:col-span-4">
+          <div class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <h3 class="font-display font-bold text-sm text-navy-900">Recent Calculations</h3>
+              </div>
+              <button onclick="clearHistory()" class="text-xs font-semibold text-slate-400 hover:text-rose-600 transition cursor-pointer">Clear</button>
+            </div>
+            <div id="historyList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+              <p class="text-xs text-slate-400 py-8 text-center">Your solved problems will appear here.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Clean Pill Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-navy-900 text-white px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. THREE.JS REVOLVING ACADEMIC MATH GLOBE
+    // ==========================================
+    let sphereBoostVelocity = 0;
+
+    function init3DMathSphere() {
+      const canvas = document.getElementById('mathSphereCanvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 28;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      // Positioned cleanly in the upper-right academic hero margin
+      const universeGroup = new THREE.Group();
+      universeGroup.position.set(8.5, 3.2, -3);
+      scene.add(universeGroup);
+
+      // Subtle Geometric Globe Wireframe in Slate-Blue
+      const geoIcosa = new THREE.IcosahedronGeometry(6.4, 2);
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x94a3b8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16
+      });
+      const geodesicMesh = new THREE.Mesh(geoIcosa, wireMat);
+      universeGroup.add(geodesicMesh);
+
+      // CambriLearn Multi-Color Mathematical Symbols Orbiting the Globe
+      const symbols = [
+        '∫', '∑', '∂', '∞', 'π', '√', 'Δ', 'λ', 'θ', '∇',
+        'dx', 'lim', 'sin', 'cos', 'eˣ', 'det', 'ℝ', 'P(x)', '[A]', 'f′(x)'
+      ];
+
+      function createSymbolSprite(text, colorHex) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 128);
+
+        // Crisp circular academic badge
+        ctx.beginPath();
+        ctx.arc(64, 64, 42, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = colorHex + '55';
+        ctx.stroke();
+
+        ctx.font = 'bold 34px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = colorHex;
+        ctx.fillText(text, 64, 65);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.88 });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(1.85, 1.85, 1);
+        return sprite;
+      }
+
+      const symbolGroup = new THREE.Group();
+      // CambriLearn signature palette: Cobalt Blue, Coral Rose, Marigold Amber, Emerald Teal, Royal Violet
+      const palette = ['#1D4ED8', '#E11D48', '#D97706', '#0D9488', '#7C3AED'];
+      const numPoints = 32;
+      const radius = 7.6;
+
+      for (let i = 0; i < numPoints; i++) {
+        const phi = Math.acos(1 - (2 * (i + 0.5)) / numPoints);
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+
+        const x = radius * Math.sin(phi) * Math.cos(theta);
+        const y = radius * Math.sin(phi) * Math.sin(theta);
+        const z = radius * Math.cos(phi);
+
+        const sym = symbols[i % symbols.length];
+        const col = palette[i % palette.length];
+        const sprite = createSymbolSprite(sym, col);
+        sprite.position.set(x, y, z);
+        symbolGroup.add(sprite);
+      }
+      universeGroup.add(symbolGroup);
+
+      // Pastel Protractor / Orbital Rings
+      function createOrbitalRing(r, tube, color, rx, ry) {
+        const ringGeo = new THREE.TorusGeometry(r, tube, 16, 120);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.25
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.set(rx, ry, 0);
+        return ring;
+      }
+
+      const ring1 = createOrbitalRing(9.2, 0.04, 0x2563eb, Math.PI / 3, 0.3);
+      const ring2 = createOrbitalRing(10.5, 0.035, 0xf59e0b, -Math.PI / 4, -0.4);
+      universeGroup.add(ring1, ring2);
+
+      let targetMouseX = 0;
+      let targetMouseY = 0;
+      window.addEventListener('mousemove', (e) => {
+        targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      function updatePosition() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (window.innerWidth < 768) {
+          universeGroup.position.set(0, 6.5, -8);
+        } else {
+          universeGroup.position.set(8.5, 3.2, -3);
+        }
+      }
+      window.addEventListener('resize', updatePosition);
+      updatePosition();
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+
+        sphereBoostVelocity *= 0.96;
+        const speed = 0.18 + sphereBoostVelocity;
+
+        symbolGroup.rotation.y += dt * speed;
+        symbolGroup.rotation.x += dt * (speed * 0.3);
+        geodesicMesh.rotation.y -= dt * (speed * 0.5);
+
+        ring1.rotation.z += dt * (0.25 + sphereBoostVelocity);
+        ring2.rotation.z -= dt * (0.2 + sphereBoostVelocity * 0.7);
+
+        universeGroup.rotation.x += (targetMouseY * 0.25 - universeGroup.rotation.x) * 0.04;
+        universeGroup.rotation.y += (targetMouseX * 0.35 - universeGroup.rotation.y) * 0.04;
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function pulseSphereBoost() {
+      sphereBoostVelocity = 2.2;
+    }
+
+    // ==========================================
+    // 2. APPLICATION STATE & PATHWAY METADATA
+    // ==========================================
+    let currentOp = 'diff';
+    let localBackendOnline = false;
+    let lastLatexResult = '';
+    let lastPlainResult = '';
+    let calcHistory = JSON.parse(localStorage.getItem('symsolver_cambri_history') || '[]');
+
+    const TAB_ACCENTS = {
+      diff: 'border-blue-600',
+      integrate: 'border-teal-600',
+      poly: 'border-rose-600',
+      solve: 'border-amber-500',
+      limit: 'border-violet-600',
+      rank: 'border-indigo-600'
+    };
+
+    const OP_META = {
+      diff: {
+        title: 'Symbolic Differentiation',
+        subtitle: 'Compute exact 1st, 2nd, or 3rd order derivatives with respect to your chosen variable.',
+        samples: [
+          { label: '3x² + sin(2x)', latex: '3x^2 + \\sin(2x)', var: 'x', order: '1' },
+          { label: 'x · eˣ', latex: 'x \\cdot e^x', var: 'x', order: '1' },
+          { label: 'ln(x² + 1)', latex: '\\ln(x^2 + 1)', var: 'x', order: '1' },
+          { label: 'd²/dx² cos(3x)', latex: '\\cos(3x)', var: 'x', order: '2' }
+        ]
+      },
+      integrate: {
+        title: 'Symbolic & Definite Integration',
+        subtitle: 'Evaluate antiderivatives (+ C) or exact definite integrals between lower and upper bounds.',
+        samples: [
+          { label: '∫ (x² + 3x) dx', latex: 'x^2 + 3x', type: 'indefinite' },
+          { label: '∫ sin(x)·cos(x) dx', latex: '\\sin(x)\\cos(x)', type: 'indefinite' },
+          { label: '∫₀^π sin(x) dx', latex: '\\sin(x)', type: 'definite', a: '0', b: 'pi' },
+          { label: '∫₁^e (1/x) dx', latex: '\\frac{1}{x}', type: 'definite', a: '1', b: 'e' }
+        ]
+      },
+      poly: {
+        title: 'Polynomial Roots & Factorization',
+        subtitle: 'Find all real and complex roots (with multiplicity), discriminant nature, and factored form.',
+        samples: [
+          { label: 'x³ - 6x² + 11x - 6', latex: 'x^3 - 6x^2 + 11x - 6', polyMode: 'expression' },
+          { label: 'x³ - 7x² + 36 = 0', latex: 'x^3 - 7x^2 + 36 = 0', polyMode: 'expression' },
+          { label: 'x² + 4x + 13 (Complex)', latex: 'x^2 + 4x + 13', polyMode: 'expression' },
+          { label: 'x⁴ - 16 = 0', latex: 'x^4 - 16 = 0', polyMode: 'expression' },
+          { label: 'x⁵ - 3x⁴ - 5x³ + 15x² + 4x - 12', latex: 'x^5 - 3x^4 - 5x^3 + 15x^2 + 4x - 12', polyMode: 'expression' }
+        ]
+      },
+      solve: {
+        title: 'Algebraic Equation Solver',
+        subtitle: 'Isolate your variable and solve polynomial, rational, and algebraic equations.',
+        samples: [
+          { label: 'x² - 5x + 6 = 0', latex: 'x^2 - 5x + 6 = 0' },
+          { label: '2x² + 3x - 2 = 0', latex: '2x^2 + 3x - 2 = 0' },
+          { label: 'x³ - 8 = 0', latex: 'x^3 - 8 = 0' },
+          { label: '4x - 16 = 0', latex: '4x - 16 = 0' }
+        ]
+      },
+      limit: {
+        title: 'Calculus Limits Evaluator',
+        subtitle: 'Evaluate two-sided or one-sided limits including indeterminate forms (0/0, ∞/∞).',
+        samples: [
+          { label: 'lim (x→0) sin(x)/x', latex: '\\frac{\\sin(x)}{x}', point: '0', dir: '+-' },
+          { label: 'lim (x→2) (x²-4)/(x-2)', latex: '\\frac{x^2 - 4}{x - 2}', point: '2', dir: '+-' },
+          { label: 'lim (x→∞) (3x²+1)/(2x²-5)', latex: '\\frac{3x^2 + 1}{2x^2 - 5}', point: 'oo', dir: '+-' },
+          { label: 'lim (x→0) (1-cos(x))/x²', latex: '\\frac{1 - \\cos(x)}{x^2}', point: '0', dir: '+-' }
+        ]
+      },
+      rank: {
+        title: 'Echelon Form & Matrix Rank',
+        subtitle: 'Reduce your matrix to Row Echelon Form (REF) and count non-zero rows to determine Rank(A).',
+        samples: []
+      }
+    };
+
+    // ==========================================
+    // 3. INITIALIZATION & MATHLIVE SHORTCUTS
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      init3DMathSphere();
+
+      const mf = document.getElementById('mathInput');
+      if (mf) {
+        mf.inlineShortcuts = {
+          ...mf.inlineShortcuts,
+          sin: '\\sin',
+          cos: '\\cos',
+          tan: '\\tan',
+          csc: '\\csc',
+          sec: '\\sec',
+          cot: '\\cot',
+          log: '\\log',
+          ln: '\\ln',
+          sqrt: '\\sqrt',
+          pi: '\\pi',
+          oo: '\\infty'
+        };
+
+        mf.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            solveMath();
+          }
+        });
+      }
+
+      loadMatrixPreset('rank2');
+      buildPolyCoeffGrid([1, -6, 11, -6]);
+      selectOperation('diff');
+      renderHistory();
+      checkLocalBackend(false);
+    });
+
+    // ==========================================
+    // 4. DUAL-ENGINE HEALTH CHECK (SymPy vs Browser CAS)
+    // ==========================================
+    async function checkLocalBackend(showToastAlert = false) {
+      const btn = document.getElementById('engineStatusBtn');
+      const dot = document.getElementById('engineDot');
+      const label = document.getElementById('engineLabel');
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 1200);
+        const res = await fetch('http://127.0.0.1:8000/openapi.json', { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+          localBackendOnline = true;
+          btn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-200';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          label.innerText = 'SymPy Local';
+          if (showToastAlert) showToast('Connected to local Python SymPy server.');
+          return;
+        }
+      } catch (e) {
+        // Fallback to Browser CAS Engine
+      }
+
+      localBackendOnline = false;
+      btn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer bg-slate-50 text-navy-900 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50';
+      dot.className = 'w-2 h-2 rounded-full bg-blue-600';
+      label.innerText = 'Browser CAS';
+      if (showToastAlert) showToast('Running on Browser CAS Engine.');
+    }
+
+    // ==========================================
+    // 5. PATHWAY SELECTION & GRID BUILDERS
+    // ==========================================
+    function selectOperation(op) {
+      currentOp = op;
+
+      document.querySelectorAll('.op-tab').forEach(tab => {
+        tab.className = 'op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white/85 hover:bg-white border border-slate-200/90 hover:border-slate-300 shadow-card cursor-pointer';
+      });
+      const activeTab = document.getElementById(`tab-${op}`);
+      if (activeTab) {
+        activeTab.className = `op-tab flex flex-col items-start p-3 rounded-2xl text-left transition-all bg-white border-2 ${TAB_ACCENTS[op]} shadow-soft cursor-pointer`;
+      }
+
+      document.getElementById('opTitle').innerText = OP_META[op].title;
+      document.getElementById('opSubtitle').innerText = OP_META[op].subtitle;
+
+      const isRank = op === 'rank';
+      const isPoly = op === 'poly';
+      const isPolyCoeff = isPoly && document.getElementById('polyModeSelect').value === 'coefficients';
+
+      document.getElementById('paramsBar').classList.toggle('hidden', isRank);
+      document.getElementById('mathInputContainer').classList.toggle('hidden', isRank || isPolyCoeff);
+      document.getElementById('polyCoeffContainer').classList.toggle('hidden', !isPolyCoeff);
+      document.getElementById('matrixBuilderContainer').classList.toggle('hidden', !isRank);
+
+      document.getElementById('orderParam').classList.toggle('hidden', op !== 'diff');
+      document.getElementById('intTypeParam').classList.toggle('hidden', op !== 'integrate');
+      document.getElementById('definiteBoundsParam').classList.toggle('hidden', !(op === 'integrate' && document.getElementById('intTypeSelect').value === 'definite'));
+      document.getElementById('limitPointParam').classList.toggle('hidden', op !== 'limit');
+      document.getElementById('limitDirParam').classList.toggle('hidden', op !== 'limit');
+      document.getElementById('polyModeParam').classList.toggle('hidden', !isPoly);
+      document.getElementById('polyDegreeParam').classList.toggle('hidden', !isPolyCoeff);
+
+      const chipsContainer = document.getElementById('sampleChips');
+      chipsContainer.innerHTML = '';
+      if (OP_META[op].samples.length === 0) {
+        chipsContainer.parentElement.classList.add('hidden');
+      } else {
+        chipsContainer.parentElement.classList.remove('hidden');
+        OP_META[op].samples.forEach(sample => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-xs font-mono font-medium px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-navy-900 hover:text-blue-700 border border-slate-200/80 hover:border-blue-300 transition cursor-pointer';
+          btn.innerText = sample.label;
+          btn.onclick = () => applySample(sample);
+          chipsContainer.appendChild(btn);
+        });
+      }
+    }
+
+    function toggleDefiniteBounds() {
+      const isDef = document.getElementById('intTypeSelect').value === 'definite';
+      document.getElementById('definiteBoundsParam').classList.toggle('hidden', !isDef);
+    }
+
+    function togglePolyInputMode() {
+      const isPolyCoeff = currentOp === 'poly' && document.getElementById('polyModeSelect').value === 'coefficients';
+      document.getElementById('mathInputContainer').classList.toggle('hidden', isPolyCoeff);
+      document.getElementById('polyCoeffContainer').classList.toggle('hidden', !isPolyCoeff);
+      document.getElementById('polyDegreeParam').classList.toggle('hidden', !isPolyCoeff);
+      if (isPolyCoeff) updatePolyCoeffPreview();
+    }
+
+    function buildPolyCoeffGrid(prefill = null) {
+      const deg = parseInt(document.getElementById('polyDegreeSelect').value, 10) || 3;
+      const grid = document.getElementById('polyCoeffGrid');
+      const variable = document.getElementById('varSelect').value || 'x';
+      grid.innerHTML = '';
+
+      for (let p = deg; p >= 0; p--) {
+        const idx = deg - p;
+        const defaultVal = (prefill && prefill[idx] !== undefined) ? prefill[idx] : (p === deg ? 1 : 0);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-1.5';
+
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = 'any';
+        inp.value = defaultVal;
+        inp.dataset.power = p;
+        inp.oninput = updatePolyCoeffPreview;
+        inp.className = 'poly-coeff-cell w-16 sm:w-20 h-11 text-center font-mono text-sm font-semibold rounded-xl border border-slate-200 bg-white text-navy-900 focus:border-blue-600 outline-none';
+
+        wrap.appendChild(inp);
+
+        if (p > 0) {
+          const termLabel = document.createElement('span');
+          termLabel.className = 'font-mono text-sm text-slate-600 font-semibold';
+          termLabel.innerHTML = p === 1 ? `${variable} +` : `${variable}<sup>${p}</sup> +`;
+          wrap.appendChild(termLabel);
+        } else {
+          const eqLabel = document.createElement('span');
+          eqLabel.className = 'font-mono text-sm text-rose-600 font-semibold';
+          eqLabel.innerText = '= 0';
+          wrap.appendChild(eqLabel);
+        }
+
+        grid.appendChild(wrap);
+      }
+      updatePolyCoeffPreview();
+    }
+
+    function readPolyCoeffsFromGrid() {
+      const cells = Array.from(document.querySelectorAll('.poly-coeff-cell'));
+      cells.sort((a, b) => parseInt(b.dataset.power, 10) - parseInt(a.dataset.power, 10));
+      const coeffs = cells.map(c => parseFloat(c.value) || 0);
+      while (coeffs.length > 1 && Math.abs(coeffs[0]) < 1e-12) {
+        coeffs.shift();
+      }
+      return coeffs;
+    }
+
+    function coeffsToExpressionString(coeffs, variable = 'x') {
+      const deg = coeffs.length - 1;
+      const parts = [];
+      coeffs.forEach((c, idx) => {
+        const p = deg - idx;
+        if (Math.abs(c) < 1e-12 && deg > 0) return;
+        const sign = c < 0 ? '-' : (parts.length > 0 ? '+' : '');
+        const absC = Math.abs(c);
+        const coeffStr = (p > 0 && absC === 1) ? '' : `${absC}`;
+        const varStr = p === 0 ? '' : (p === 1 ? variable : `${variable}^${p}`);
+        parts.push(`${sign}${coeffStr}${varStr}`);
+      });
+      return parts.length ? parts.join(' ') : '0';
+    }
+
+    function updatePolyCoeffPreview() {
+      const variable = document.getElementById('varSelect').value || 'x';
+      const coeffs = readPolyCoeffsFromGrid();
+      const previewEl = document.getElementById('polyPreviewFormula');
+      if (previewEl) {
+        previewEl.innerText = `P(${variable}) = ${coeffsToExpressionString(coeffs, variable)} = 0`;
+      }
+    }
+
+    function applySample(sample) {
+      if (sample.polyMode) {
+        document.getElementById('polyModeSelect').value = sample.polyMode;
+        togglePolyInputMode();
+      }
+      const mf = document.getElementById('mathInput');
+      mf.value = sample.latex;
+      if (sample.var) document.getElementById('varSelect').value = sample.var;
+      if (sample.order) document.getElementById('orderSelect').value = sample.order;
+      if (sample.type) {
+        document.getElementById('intTypeSelect').value = sample.type;
+        toggleDefiniteBounds();
+      }
+      if (sample.a !== undefined) document.getElementById('lowerBound').value = sample.a;
+      if (sample.b !== undefined) document.getElementById('upperBound').value = sample.b;
+      if (sample.point !== undefined) document.getElementById('limitPoint').value = sample.point;
+      if (sample.dir !== undefined) document.getElementById('limitDir').value = sample.dir;
+      solveMath();
+    }
+
+    function insertSymbol(latexSnippet) {
+      const mf = document.getElementById('mathInput');
+      mf.focus();
+      mf.executeCommand(['insert', latexSnippet]);
+    }
+
+    function clearInput() {
+      if (currentOp === 'rank') {
+        loadMatrixPreset('zero');
+      } else if (currentOp === 'poly' && document.getElementById('polyModeSelect').value === 'coefficients') {
+        buildPolyCoeffGrid();
+      } else {
+        const mf = document.getElementById('mathInput');
+        mf.value = '';
+        mf.focus();
+      }
+    }
+
+    function buildMatrixGrid(prefill = null) {
+      const rows = parseInt(document.getElementById('matrixRows').value, 10);
+      const cols = parseInt(document.getElementById('matrixCols').value, 10);
+      const grid = document.getElementById('matrixGrid');
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const val = (prefill && prefill[r] && prefill[r][c] !== undefined) ? prefill[r][c] : 0;
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.step = 'any';
+          inp.value = val;
+          inp.dataset.row = r;
+          inp.dataset.col = c;
+          inp.className = 'matrix-cell w-14 sm:w-16 h-12 text-center font-mono text-base font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-navy-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition';
+          grid.appendChild(inp);
+        }
+      }
+    }
+
+    function loadMatrixPreset(type) {
+      const rows = parseInt(document.getElementById('matrixRows').value, 10) || 3;
+      const cols = parseInt(document.getElementById('matrixCols').value, 10) || 3;
+
+      if (type === 'rank2') {
+        document.getElementById('matrixRows').value = '3';
+        document.getElementById('matrixCols').value = '3';
+        buildMatrixGrid([
+          [1, 2, 3],
+          [2, 4, 6],
+          [1, 1, 1]
+        ]);
+      } else if (type === 'identity') {
+        const idMat = Array.from({ length: rows }, (_, r) =>
+          Array.from({ length: cols }, (_, c) => (r === c ? 1 : 0))
+        );
+        buildMatrixGrid(idMat);
+      } else if (type === 'random') {
+        const randMat = Array.from({ length: rows }, () =>
+          Array.from({ length: cols }, () => Math.floor(Math.random() * 11) - 4)
+        );
+        buildMatrixGrid(randMat);
+      } else {
+        const zeroMat = Array.from({ length: rows }, () => Array(cols).fill(0));
+        buildMatrixGrid(zeroMat);
+      }
+    }
+
+    function readMatrixFromGrid() {
+      const rows = parseInt(document.getElementById('matrixRows').value, 10);
+      const cols = parseInt(document.getElementById('matrixCols').value, 10);
+      const matrix = Array.from({ length: rows }, () => Array(cols).fill(0));
+      document.querySelectorAll('.matrix-cell').forEach(cell => {
+        const r = parseInt(cell.dataset.row, 10);
+        const c = parseInt(cell.dataset.col, 10);
+        matrix[r][c] = parseFloat(cell.value) || 0;
+      });
+      return matrix;
+    }
+
+    // ==========================================
+    // 6. LATEX CONVERTER & SYMBOLIC / MATRIX ENGINE
+    // ==========================================
+    function latexToNerdamer(latex) {
+      let s = latex
+        .replace(/\\left\(/g, '(').replace(/\\right\)/g, ')')
+        .replace(/\\left\[/g, '[').replace(/\\right\]/g, ']')
+        .replace(/\\cdot/g, '*').replace(/\\times/g, '*')
+        .replace(/\\sin/g, 'sin').replace(/\\cos/g, 'cos').replace(/\\tan/g, 'tan')
+        .replace(/\\csc/g, 'csc').replace(/\\sec/g, 'sec').replace(/\\cot/g, 'cot')
+        .replace(/\\ln/g, 'log').replace(/\\log/g, 'log10')
+        .replace(/\\pi/g, 'pi').replace(/\\theta/g, 'theta')
+        .replace(/\\infty/g, 'Infinity');
+
+      let prev;
+      do {
+        prev = s;
+        s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '(($1)/($2))');
+      } while (s !== prev);
+
+      do {
+        prev = s;
+        s = s.replace(/\\sqrt\{([^{}]+)\}/g, 'sqrt($1)');
+      } while (s !== prev);
+
+      s = s.replace(/\^\{([^{}]+)\}/g, '^($1)');
+      s = s.replace(/\{/g, '(').replace(/\}/g, ')');
+      return s;
+    }
+
+    function analyzeMatrixClient(matrix) {
+      const m = matrix.length;
+      const n = matrix[0].length;
+      const A = matrix.map(row => [...row]);
+      let rank = 0;
+      let lead = 0;
+
+      for (let r = 0; r < m; r++) {
+        if (lead >= n) break;
+        let i = r;
+        while (Math.abs(A[i][lead]) < 1e-10) {
+          i++;
+          if (i === m) {
+            i = r;
+            lead++;
+            if (lead === n) break;
+          }
+        }
+        if (lead === n) break;
+
+        [A[i], A[r]] = [A[r], A[i]];
+
+        const pivotVal = A[r][lead];
+        if (Math.abs(pivotVal) > 1e-10) {
+          for (let j = 0; j < n; j++) A[r][j] /= pivotVal;
+          for (let k = r + 1; k < m; k++) {
+            const factor = A[k][lead];
+            for (let j = 0; j < n; j++) {
+              A[k][j] -= factor * A[r][j];
+            }
+          }
+          rank++;
+        }
+        lead++;
+      }
+
+      // Row Echelon Form (REF) snapshot
+      const refSnapshot = A.map(row => row.map(v => (Math.abs(v) < 1e-9 ? 0 : Number(v.toFixed(4)))));
+      const nonZeroRows = refSnapshot.filter(row => row.some(v => Math.abs(v) > 1e-9)).length;
+      const zeroRows = m - nonZeroRows;
+      const det = (m === n) ? computeDeterminant(matrix) : null;
+
+      return { rank, nonZeroRows, zeroRows, ref: refSnapshot, det, rows: m, cols: n };
+    }
+
+    function computeDeterminant(mat) {
+      const n = mat.length;
+      if (n === 1) return mat[0][0];
+      if (n === 2) return mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0];
+      let det = 0;
+      for (let c = 0; c < n; c++) {
+        const sub = mat.slice(1).map(row => row.filter((_, idx) => idx !== c));
+        det += ((c % 2 === 0 ? 1 : -1) * mat[0][c] * computeDeterminant(sub));
+      }
+      return Number(det.toFixed(6));
+    }
+
+    function matrixToLatex(mat) {
+      const rowsStr = mat.map(r => r.join(' & ')).join(' \\\\ ');
+      return `\\begin{bmatrix} ${rowsStr} \\end{bmatrix}`;
+    }
+
+    // ==========================================
+    // 6B. POLYNOMIAL ROOTS & FACTORIZATION SOLVER
+    // ==========================================
+    function cAdd(a, b) { return { re: a.re + b.re, im: a.im + b.im }; }
+    function cSub(a, b) { return { re: a.re - b.re, im: a.im - b.im }; }
+    function cMul(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
+    function cDiv(a, b) {
+      const denom = b.re * b.re + b.im * b.im || 1e-30;
+      return { re: (a.re * b.re + a.im * b.im) / denom, im: (a.im * b.re - a.re * b.im) / denom };
+    }
+    function cAbs(a) { return Math.hypot(a.re, a.im); }
+
+    function evalPolyComplex(coeffs, z) {
+      let acc = { re: coeffs[0], im: 0 };
+      for (let i = 1; i < coeffs.length; i++) {
+        acc = cAdd(cMul(acc, z), { re: coeffs[i], im: 0 });
+      }
+      return acc;
+    }
+
+    function formatCleanNumber(num) {
+      if (Math.abs(num) < 1e-7) return '0';
+      const roundedInt = Math.round(num);
+      if (Math.abs(num - roundedInt) < 1e-6) return String(roundedInt);
+      for (let q = 2; q <= 12; q++) {
+        const p = Math.round(num * q);
+        if (Math.abs(num - p / q) < 1e-6) {
+          return `${p}/${q}`;
+        }
+      }
+      return Number(num.toFixed(5)).toString();
+    }
+
+    function formatRootLatex(root) {
+      const reClean = Math.abs(root.re) < 1e-6 ? 0 : root.re;
+      const imClean = Math.abs(root.im) < 1e-6 ? 0 : root.im;
+      const reStr = formatCleanNumber(reClean);
+
+      if (imClean === 0) return reStr;
+      const absIm = Math.abs(imClean);
+      const imMagStr = Math.abs(absIm - 1) < 1e-6 ? '' : formatCleanNumber(absIm);
+      const sign = imClean > 0 ? '+' : '-';
+      if (reClean === 0) return `${imClean < 0 ? '-' : ''}${imMagStr}i`;
+      return `${reStr} ${sign} ${imMagStr}i`;
+    }
+
+    function formatRootPlain(root) {
+      return formatRootLatex(root).replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2');
+    }
+
+    function extractPolyCoeffsFromExpression(exprStr, variable) {
+      const lhs = exprStr.includes('=')
+        ? `(${exprStr.split('=')[0]}) - (${exprStr.split('=')[1]})`
+        : exprStr;
+
+      let expanded;
+      try {
+        expanded = nerdamer(`expand(${lhs})`).toString();
+      } catch (e) {
+        expanded = lhs;
+      }
+
+      const evalAt = (val) => {
+        const subExpr = nerdamer(expanded).sub(variable, `(${val})`).evaluate().text('decimals');
+        const num = Number(subExpr);
+        if (!Number.isFinite(num)) {
+          throw new Error(`Expression is not a valid numeric polynomial in ${variable}.`);
+        }
+        return num;
+      };
+
+      let deg = 0;
+      let currDeriv = expanded;
+      const derivAtZero = [evalAt(0)];
+      for (let d = 1; d <= 10; d++) {
+        currDeriv = nerdamer(`diff(${currDeriv}, ${variable})`).toString();
+        const val0 = Number(nerdamer(currDeriv).sub(variable, '0').evaluate().text('decimals'));
+        if (!Number.isFinite(val0)) {
+          throw new Error(`Expression contains non-polynomial terms in ${variable}.`);
+        }
+        derivAtZero.push(val0);
+        if (Math.abs(val0) > 1e-8) {
+          deg = d;
+        }
+      }
+
+      const nextDeriv = nerdamer(`diff(${currDeriv}, ${variable})`).toString();
+      const checkNonPoly = Number(nerdamer(nextDeriv).sub(variable, '0.12345').evaluate().text('decimals'));
+      if (Math.abs(checkNonPoly) > 1e-6) {
+        throw new Error(`Input must be a polynomial in ${variable} (powers of ${variable} only).`);
+      }
+
+      if (deg === 0) {
+        return [derivAtZero[0]];
+      }
+
+      let fact = 1;
+      const ascCoeffs = [derivAtZero[0]];
+      for (let k = 1; k <= deg; k++) {
+        fact *= k;
+        ascCoeffs.push(derivAtZero[k] / fact);
+      }
+
+      return ascCoeffs.slice(0, deg + 1).reverse();
+    }
+
+    function findPolynomialRootsDurandKerner(rawCoeffs) {
+      const coeffs = [...rawCoeffs];
+      while (coeffs.length > 1 && Math.abs(coeffs[0]) < 1e-12) {
+        coeffs.shift();
+      }
+      const deg = coeffs.length - 1;
+      if (deg <= 0) {
+        throw new Error('Polynomial degree must be at least 1 (non-constant).');
+      }
+
+      const lead = coeffs[0];
+      const monic = coeffs.map(c => c / lead);
+
+      let zeroMult = 0;
+      while (monic.length > 1 && Math.abs(monic[monic.length - 1]) < 1e-12) {
+        monic.pop();
+        zeroMult++;
+      }
+
+      const activeDeg = monic.length - 1;
+      let roots = [];
+      for (let k = 0; k < zeroMult; k++) {
+        roots.push({ re: 0, im: 0 });
+      }
+
+      if (activeDeg === 1) {
+        roots.push({ re: -monic[1], im: 0 });
+      } else if (activeDeg === 2) {
+        const b = monic[1], c = monic[2];
+        const disc = b * b - 4 * c;
+        if (disc >= 0) {
+          const sq = Math.sqrt(disc);
+          roots.push({ re: (-b + sq) / 2, im: 0 });
+          roots.push({ re: (-b - sq) / 2, im: 0 });
+        } else {
+          const sq = Math.sqrt(-disc);
+          roots.push({ re: -b / 2, im: sq / 2 });
+          roots.push({ re: -b / 2, im: -sq / 2 });
+        }
+      } else if (activeDeg > 2) {
+        const radius = 1 + Math.max(...monic.slice(1).map(v => Math.abs(v)));
+        const z = Array.from({ length: activeDeg }, (_, k) => {
+          const angle = (2 * Math.PI * k) / activeDeg + 0.37;
+          return { re: radius * Math.cos(angle), im: radius * Math.sin(angle) };
+        });
+
+        for (let iter = 0; iter < 500; iter++) {
+          let maxDelta = 0;
+          for (let i = 0; i < activeDeg; i++) {
+            const pz = evalPolyComplex(monic, z[i]);
+            let denom = { re: 1, im: 0 };
+            for (let j = 0; j < activeDeg; j++) {
+              if (i !== j) {
+                denom = cMul(denom, cSub(z[i], z[j]));
+              }
+            }
+            const delta = cDiv(pz, denom);
+            z[i] = cSub(z[i], delta);
+            maxDelta = Math.max(maxDelta, cAbs(delta));
+          }
+          if (maxDelta < 1e-12) break;
+        }
+        roots.push(...z);
+      }
+
+      const cleanedRoots = roots.map(r => ({
+        re: Math.abs(r.re) < 1e-6 ? 0 : r.re,
+        im: Math.abs(r.im) < 1e-6 ? 0 : r.im
+      }));
+
+      cleanedRoots.sort((a, b) => {
+        const aReal = Math.abs(a.im) < 1e-6;
+        const bReal = Math.abs(b.im) < 1e-6;
+        if (aReal !== bReal) return aReal ? -1 : 1;
+        if (Math.abs(b.re - a.re) > 1e-5) return b.re - a.re;
+        return b.im - a.im;
+      });
+
+      const clustered = [];
+      cleanedRoots.forEach(r => {
+        const existing = clustered.find(item => Math.hypot(item.re - r.re, item.im - r.im) < 1e-3);
+        if (existing) {
+          existing.mult += 1;
+        } else {
+          clustered.push({ ...r, mult: 1 });
+        }
+      });
+
+      return { coeffs, degree: deg, leadCoeff: lead, clusteredRoots: clustered };
+    }
+
+    function analyzePolynomialProblem({ polyMode, latexExpr, variable }) {
+      const coeffs = polyMode === 'coefficients'
+        ? readPolyCoeffsFromGrid()
+        : extractPolyCoeffsFromExpression(latexToNerdamer(latexExpr), variable);
+
+      const { degree, leadCoeff, clusteredRoots } = findPolynomialRootsDurandKerner(coeffs);
+
+      let realCount = 0;
+      let complexCount = 0;
+      clusteredRoots.forEach(r => {
+        if (Math.abs(r.im) < 1e-6) realCount += r.mult;
+        else complexCount += r.mult;
+      });
+
+      const rootLines = clusteredRoots.map((r, idx) => {
+        const valTex = formatRootLatex(r);
+        const multTag = r.mult > 1 ? ` \\; (\\text{multiplicity } ${r.mult})` : '';
+        return `${variable}_{${idx + 1}} = ${valTex}${multTag}`;
+      });
+
+      const leadTex = leadCoeff === 1 ? '' : (leadCoeff === -1 ? '-' : formatCleanNumber(leadCoeff));
+      const factorsTex = clusteredRoots.map(r => {
+        const powerTex = r.mult > 1 ? `^{${r.mult}}` : '';
+        if (Math.abs(r.im) < 1e-6) {
+          if (Math.abs(r.re) < 1e-6) return `${variable}${powerTex}`;
+          const sign = r.re > 0 ? '-' : '+';
+          return `\\left(${variable} ${sign} ${formatCleanNumber(Math.abs(r.re))}\\right)${powerTex}`;
+        } else {
+          return `\\left(${variable} - (${formatRootLatex(r)})\\right)${powerTex}`;
+        }
+      }).join('');
+
+      let discNote = '';
+      if (degree === 2) {
+        const [a, b, c] = coeffs;
+        const delta = Number((b * b - 4 * a * c).toFixed(5));
+        const nature = delta > 0 ? '2 distinct real roots' : (delta === 0 ? '1 repeated real root' : '2 complex conjugate roots');
+        discNote = `Quadratic Discriminant Δ = b² − 4ac = ${delta} (${nature}). `;
+      }
+
+      const fullLatex = `\\begin{aligned} ${rootLines.join(' \\\\ ')} \\\\[8pt] \\text{Factored: } & P(${variable}) = ${leadTex}${factorsTex} \\end{aligned}`;
+      const plainSummary = clusteredRoots.map((r, i) => `${variable}${i + 1}=${formatRootPlain(r)}${r.mult > 1 ? ` (×${r.mult})` : ''}`).join(', ');
+
+      return {
+        latex: fullLatex,
+        plain: plainSummary,
+        steps: `Degree-${degree} polynomial analyzed (${realCount} real root(s), ${complexCount} complex root(s)). ${discNote}Factored completely into linear terms over ℂ.`
+      };
+    }
+
+    function solveWithClientCAS(params) {
+      const { operation, polyMode, latexExpr, variable, order, intType, lower, upper, limitPoint, limitDir, matrix } = params;
+
+      if (operation === 'poly') {
+        return analyzePolynomialProblem({ polyMode, latexExpr, variable });
+      }
+
+      if (operation === 'rank') {
+        const info = analyzeMatrixClient(matrix);
+        const nullity = info.cols - info.rank;
+
+        // 1. Display Row Echelon Form (REF) first
+        let latex = `\\text{Echelon Form (REF)} = ${matrixToLatex(info.ref)}`;
+        // 2. Explicitly state Number of Non-Zero Rows = Rank(A)
+        latex += ` \\\\[12pt] \\text{Number of Non-Zero Rows} = ${info.nonZeroRows} \\implies \\text{Rank}(A) = ${info.rank}`;
+        if (info.det !== null) {
+          latex += ` \\quad \\left(\\det(A) = ${info.det}\\right)`;
+        }
+
+        return {
+          latex,
+          plain: `Non-Zero Rows = ${info.nonZeroRows} => Rank(A) = ${info.rank}${info.det !== null ? `, Det = ${info.det}` : ''}`,
+          steps: `Step 1: Reduced the ${info.rows}×${info.cols} matrix to Row Echelon Form (REF) via Gaussian forward elimination. Step 2: Counted ${info.nonZeroRows} non-zero row(s) and ${info.zeroRows} all-zero row(s). Therefore, Rank(A) = ${info.rank} (Nullity = ${nullity}).`
+        };
+      }
+
+      const exprStr = latexToNerdamer(latexExpr);
+      if (!exprStr.trim()) throw new Error('Please enter a valid mathematical expression.');
+
+      if (operation === 'diff') {
+        const ord = parseInt(order, 10) || 1;
+        let res = nerdamer(`diff(${exprStr}, ${variable}, ${ord})`);
+        return {
+          latex: `\\frac{d${ord > 1 ? `^{${ord}}` : ''}}{d${variable}${ord > 1 ? `^{${ord}}` : ''}}\\left(${latexExpr}\\right) = ${res.toTeX()}`,
+          plain: res.toString(),
+          steps: `Applied symbolic differentiation ${ord > 1 ? `(${ord} times) ` : ''}with respect to ${variable} using chain, power, and trigonometric rules.`
+        };
+      }
+
+      if (operation === 'integrate') {
+        if (intType === 'definite') {
+          const a = latexToNerdamer(lower || '0');
+          const b = latexToNerdamer(upper || '1');
+          const res = nerdamer(`defint(${exprStr}, ${a}, ${b}, ${variable})`);
+          return {
+            latex: `\\int_{${lower}}^{${upper}} \\left(${latexExpr}\\right) d${variable} = ${res.toTeX()}`,
+            plain: res.toString(),
+            steps: `Computed the antiderivative F(${variable}) and evaluated F(${upper}) − F(${lower}) via the Fundamental Theorem of Calculus.`
+          };
+        } else {
+          const res = nerdamer(`integrate(${exprStr}, ${variable})`);
+          return {
+            latex: `\\int \\left(${latexExpr}\\right) d${variable} = ${res.toTeX()} + C`,
+            plain: `${res.toString()} + C`,
+            steps: `Computed the symbolic indefinite antiderivative with respect to ${variable} and appended the integration constant (+ C).`
+          };
+        }
+      }
+
+      if (operation === 'solve') {
+        const eqStr = exprStr.includes('=') ? exprStr : `${exprStr} = 0`;
+        const roots = nerdamer.solve(eqStr, variable);
+        const rootsTex = roots.toTeX();
+        return {
+          latex: `${variable} \\in ${rootsTex}`,
+          plain: roots.toString(),
+          steps: `Isolated ${variable} symbolically and solved for all exact algebraic roots.`
+        };
+      }
+
+      if (operation === 'limit') {
+        let pt = limitPoint.trim();
+        if (pt === 'oo' || pt === 'inf' || pt === '∞') pt = 'Infinity';
+        else if (pt === '-oo' || pt === '-inf' || pt === '-∞') pt = '-Infinity';
+        else pt = latexToNerdamer(pt);
+
+        const res = nerdamer(`limit(${exprStr}, ${variable}, ${pt})`);
+        const ptTex = (pt === 'Infinity') ? '\\infty' : (pt === '-Infinity') ? '-\\infty' : limitPoint;
+        const dirTex = limitDir === '+' ? '^+' : limitDir === '-' ? '^-' : '';
+
+        return {
+          latex: `\\lim_{${variable} \\to ${ptTex}${dirTex}} \\left(${latexExpr}\\right) = ${res.toTeX()}`,
+          plain: res.toString(),
+          steps: `Evaluated limiting behavior as ${variable} approaches ${limitPoint}${limitDir !== '+-' ? ` from the ${limitDir === '+' ? 'right' : 'left'}` : ''}, resolving indeterminate forms automatically.`
+        };
+      }
+    }
+
+    // ==========================================
+    // 7. MAIN SOLVE ORCHESTRATOR
+    // ==========================================
+    async function solveMath() {
+      pulseSphereBoost();
+
+      const outputDisplay = document.getElementById('outputDisplay');
+      const stepsBox = document.getElementById('stepsBox');
+      const copyActions = document.getElementById('copyActions');
+      const badge = document.getElementById('usedEngineBadge');
+
+      const variable = document.getElementById('varSelect').value;
+      const order = document.getElementById('orderSelect').value;
+      const intType = document.getElementById('intTypeSelect').value;
+      const lower = document.getElementById('lowerBound').value;
+      const upper = document.getElementById('upperBound').value;
+      const limitPoint = document.getElementById('limitPoint').value;
+      const limitDir = document.getElementById('limitDir').value;
+      const polyMode = document.getElementById('polyModeSelect').value;
+      const latexExpr = document.getElementById('mathInput').value;
+      const matrix = currentOp === 'rank' ? readMatrixFromGrid() : null;
+
+      outputDisplay.innerHTML = `<div class="text-cobalt-600 font-semibold text-sm animate-pulse">Computing exact solution...</div>`;
+
+      const canUseSimplePythonEndpoint = localBackendOnline && (
+        (currentOp === 'diff' && order === '1') ||
+        (currentOp === 'integrate' && intType === 'indefinite') ||
+        currentOp === 'solve' ||
+        (currentOp === 'poly' && polyMode === 'expression') ||
+        (currentOp === 'limit' && limitDir === '+-')
+      );
+
+      if (canUseSimplePythonEndpoint) {
+        try {
+          const payload = {
+            operation: currentOp === 'poly' ? 'solve' : currentOp,
+            expression: currentOp === 'rank' ? JSON.stringify(matrix) : latexExpr,
+            variable,
+            point: limitPoint || '0'
+          };
+          const response = await fetch('http://127.0.0.1:8000/api/calculate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) {
+            const data = await response.json();
+            displaySolution({
+              latex: currentOp === 'rank' ? `\\text{Rank}(A) = ${data.latex}` : (currentOp === 'poly' ? `\\text{Roots: } ${variable} \\in ${data.latex}` : data.latex),
+              plain: data.result,
+              steps: 'Computed via your local Python FastAPI + SymPy symbolic kernel.',
+              engineName: 'SymPy Local'
+            }, currentOp === 'rank' ? `${matrix.length}×${matrix[0].length} Matrix` : latexExpr);
+            return;
+          }
+        } catch (err) {
+          localBackendOnline = false;
+          checkLocalBackend(false);
+        }
+      }
+
+      try {
+        const result = solveWithClientCAS({
+          operation: currentOp,
+          polyMode,
+          latexExpr,
+          variable,
+          order,
+          intType,
+          lower,
+          upper,
+          limitPoint,
+          limitDir,
+          matrix
+        });
+
+        const historyLabel = currentOp === 'rank'
+          ? `${matrix.length}×${matrix[0].length} Matrix`
+          : (currentOp === 'poly' && polyMode === 'coefficients'
+              ? `${coeffsToExpressionString(readPolyCoeffsFromGrid(), variable)} = 0`
+              : latexExpr);
+
+        displaySolution({
+          ...result,
+          engineName: 'Browser CAS'
+        }, historyLabel);
+
+      } catch (err) {
+        copyActions.classList.add('hidden');
+        stepsBox.classList.add('hidden');
+        badge.classList.add('hidden');
+        outputDisplay.innerHTML = `
+          <div class="text-rose-800 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-sm max-w-md">
+            <strong>Input Notice:</strong> ${err.message || 'Check parentheses and function arguments.'}
+          </div>`;
+      }
+    }
+
+    function displaySolution({ latex, plain, steps, engineName }, inputLabel) {
+      const outputDisplay = document.getElementById('outputDisplay');
+      const stepsBox = document.getElementById('stepsBox');
+      const stepsText = document.getElementById('stepsText');
+      const copyActions = document.getElementById('copyActions');
+      const badge = document.getElementById('usedEngineBadge');
+
+      lastLatexResult = latex;
+      lastPlainResult = plain;
+
+      outputDisplay.innerHTML = `<div id="katexTarget" class="text-xl sm:text-2xl text-navy-900 animate-result w-full"></div>`;
+      katex.render(latex, document.getElementById('katexTarget'), {
+        displayMode: true,
+        throwOnError: false
+      });
+
+      badge.innerText = engineName;
+      badge.classList.remove('hidden');
+      copyActions.classList.remove('hidden');
+
+      if (steps) {
+        stepsText.innerText = steps;
+        stepsBox.classList.remove('hidden');
+      }
+
+      addToHistory({
+        op: currentOp,
+        input: inputLabel,
+        plain,
+        latex,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+    }
+
+    // ==========================================
+    // 8. HISTORY & CLIPBOARD UTILITIES
+    // ==========================================
+    function addToHistory(entry) {
+      calcHistory.unshift(entry);
+      if (calcHistory.length > 15) calcHistory.pop();
+      localStorage.setItem('symsolver_cambri_history', JSON.stringify(calcHistory));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (calcHistory.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 py-8 text-center">Your solved problems will appear here.</p>';
+        return;
+      }
+      const opMeta = {
+        diff: { name: 'd/dx', badge: 'bg-blue-50 text-blue-700' },
+        integrate: { name: '∫ dx', badge: 'bg-teal-50 text-teal-700' },
+        poly: { name: 'Roots', badge: 'bg-rose-50 text-rose-700' },
+        solve: { name: 'Solve', badge: 'bg-amber-50 text-amber-800' },
+        limit: { name: 'lim', badge: 'bg-violet-50 text-violet-700' },
+        rank: { name: 'Rank', badge: 'bg-indigo-50 text-indigo-700' }
+      };
+      list.innerHTML = '';
+
+      calcHistory.forEach((item) => {
+        const meta = opMeta[item.op] || { name: item.op, badge: 'bg-slate-100 text-slate-700' };
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'w-full text-left p-3 rounded-2xl bg-slate-50/80 hover:bg-blue-50/60 border border-slate-200/70 hover:border-blue-300 transition cursor-pointer';
+        card.onclick = () => {
+          selectOperation(item.op);
+          if (item.op === 'poly') {
+            document.getElementById('polyModeSelect').value = 'expression';
+            togglePolyInputMode();
+          }
+          if (item.op !== 'rank') {
+            document.getElementById('mathInput').value = item.input;
+          }
+          solveMath();
+        };
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+            <span class="font-mono font-bold px-2 py-0.5 rounded-full ${meta.badge}">${meta.name}</span>
+            <span>${item.timestamp}</span>
+          </div>
+          <div class="text-xs font-mono font-medium text-navy-900 truncate">${item.input}</div>
+          <div class="text-xs font-mono font-semibold text-cobalt-600 truncate mt-0.5">→ ${item.plain}</div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function clearHistory() {
+      calcHistory = [];
+      localStorage.removeItem('symsolver_cambri_history');
+      renderHistory();
+    }
+
+    function copyResult(type) {
+      const textToCopy = type === 'latex' ? lastLatexResult : lastPlainResult;
+      if (!textToCopy) return;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = textToCopy;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      showToast(type === 'latex' ? 'LaTeX formula copied!' : 'Plain text result copied!');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+  </script>
+</body>
+</html>
